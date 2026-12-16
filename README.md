@@ -188,8 +188,8 @@ packaging/flatpak/build.sh
 ```
 
 Builds, installs it for your user, and writes `build/flatpak/ScreenRec.flatpak`.
-The runtime, SDK and PySide base app it needs are fetched from Flathub on the
-first run.
+The runtime and SDK it needs are fetched from Flathub on the first run; PySide6
+comes from its PyPI wheel, with its own Qt, so a runtime update can't break it.
 
 ## Building the macOS app
 

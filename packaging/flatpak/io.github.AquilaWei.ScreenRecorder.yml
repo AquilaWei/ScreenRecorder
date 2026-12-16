@@ -5,17 +5,21 @@
 # Everything the recorder runs is already in the KDE runtime, which is the
 # freedesktop runtime plus Qt: ffmpeg (with x264 and VAAPI through the
 # runtime's codec extension) and gst-launch-1.0 with the pipewiresrc,
-# pulsesrc and matroskamux elements. The PySide base app adds Qt for Python
-# built against that same Qt. What is left to ship is three small wheels and
-# our own source.
+# pulsesrc and matroskamux elements. What is left to ship is PySide6 (with its
+# own Qt), three small wheels and our own source.
+#
+# PySide6 comes from its PyPI wheel, not the PySide base app built on the
+# runtime's Qt: those bindings use Qt's private API, which only matches the
+# exact Qt patch release they were built with, so every Qt update to the
+# runtime (6.11.2 -> 6.11.3) stopped the app from starting. The wheel's Qt is
+# loaded through its RPATH, never the runtime's, and is the same Qt the
+# Windows and macOS builds ship.
 #
 # Built offline (no --share=network), so every source is pinned by hash.
 id: io.github.AquilaWei.ScreenRecorder
 runtime: org.kde.Platform
 runtime-version: '6.11'
 sdk: org.kde.Sdk
-base: io.qt.PySide.BaseApp
-base-version: '6.11'
 command: screenrec
 
 finish-args:
@@ -33,26 +37,14 @@ finish-args:
   - --filesystem=xdg-videos
   # The tray dot shown while recording (StatusNotifierItem).
   - --talk-name=org.kde.StatusNotifierWatcher
+  # The runtime points Qt at its own plugins (KDE style, platform theme,
+  # fcitx). Built for the runtime's Qt, often on its private API, they could
+  # break the wheel's Qt the same way the base app did; load only the wheel's.
+  - --unset-env=QT_PLUGIN_PATH
   #
   # Deliberately NOT here: the screen itself. It comes through the ScreenCast
   # portal, which every sandboxed app may call - the same path the unsandboxed
   # app already takes on Wayland.
-
-cleanup-commands:
-  - /app/cleanup-BaseApp.sh
-  # What the base app brings for building Qt bindings, or for other apps; none
-  # of it is imported here. libclang + LLVM alone are ~150 MB. rm, not the
-  # `cleanup:` list: that one only covers files this manifest's modules added.
-  - >-
-    rm -rf /app/bin/shiboken6* /app/lib/libclang* /app/lib/libLLVM*
-    /app/lib/python3*/site-packages/shiboken6_generator*
-    /app/lib/python3*/site-packages/numpy* /app/lib/python3*/site-packages/OpenGL
-    /app/lib/python3*/site-packages/PyOpenGL*
-    /app/share/metainfo/io.qt.PySide.BaseApp.metainfo.xml
-build-options:
-  env:
-    # Drop QtWebEngine from the base app: ~200 MB this app never uses.
-    BASEAPP_REMOVE_WEBENGINE: '1'
 
 modules:
   # PipeWire's GStreamer plugin, newer than the runtime's. The KDE 6.11
@@ -91,7 +83,18 @@ modules:
     buildsystem: simple
     build-commands:
       - pip3 install --no-index --no-deps --prefix=/app *.whl
+      # ~245 MB of Qt as shipped; ~85 MB once QML, Quick, tools and unused
+      # plugins are gone.
+      - python3 trim_pyside.py /app/lib/python3*/site-packages/PySide6
     sources:
+      - type: file
+        path: trim_pyside.py
+      - type: file
+        url: https://files.pythonhosted.org/packages/84/58/7ecca315073e1ef37bacc1d5afcf005cb91a9ca1c98224d17cfd7bb252f4/pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl
+        sha256: a00502f8690532b30eb5a40fc2b9268cb43448c668030812f29b542c09f5cec2
+      - type: file
+        url: https://files.pythonhosted.org/packages/09/5d/9312919bf4b9697d55eab81345e7e549e0d45f0414452ef7624782f5721e/shiboken6-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl
+        sha256: d03e14ac31e1c14929ac3962120000165a14d87ffef518c6b06457786c1b6f03
       - type: file
         url: https://files.pythonhosted.org/packages/b2/a3/e137168c9c44d18eff0376253da9f1e9234d0239e0ee230d2fee6cea8e55/jeepney-0.9.0-py3-none-any.whl
         sha256: 97e5714520c16fc0a45695e5365a2e11b81ea79bba796e26f9f1d178cb182683
