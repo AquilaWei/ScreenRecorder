@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.1 - 2026-12-16
+
+- **Fixed (Linux)**: the Flatpak no longer fails to start with
+  `ImportError: libshiboken: could not import module 'PySide6.QtGui'` after
+  Flatpak updates the KDE 6.11 runtime. 0.3.0 only ran on the exact Qt patch
+  release it was built against; this build matches the current one (Qt 6.11.3).
+  Update with `flatpak install --user ./ScreenRec-0.3.1.flatpak`. Windows and macOS
+  are unchanged
+
 ## 0.3.0 - 2026-09-25
 
 - **Windows, Linux and macOS accepted** on real hardware. No code changes since
