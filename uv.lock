@@ -313,7 +313,7 @@ wheels = [
 
 [[package]]
 name = "screenrec"
-version = "0.3.1"
+version = "0.3.2"
 source = { editable = "." }
 dependencies = [
     { name = "jeepney", marker = "sys_platform == 'linux'" },

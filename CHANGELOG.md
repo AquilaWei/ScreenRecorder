@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.2 - 2026-12-16
+
+- **Fixed (Linux, test version)**: the Flatpak now carries its own Qt, so an
+  update to the Flatpak runtime can no longer stop it from starting, as it did
+  0.3.0. All three platforms now run the same Qt (6.12.1). The Flatpak is a
+  little smaller once installed (about 100 MB, was 120 MB). On KDE the window
+  uses Qt's own Fusion style instead of Breeze
+- Windows and macOS: Qt updated from 6.11.2 to 6.12.1
+
 ## 0.3.1 - 2026-12-16
 
 - **Fixed (Linux)**: the Flatpak no longer fails to start with
